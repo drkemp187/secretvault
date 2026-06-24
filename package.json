@@ -1,0 +1,35 @@
+{
+  "name": "secretvault",
+  "version": "1.0.0",
+  "description": "🔐 GitHub Secret Scanner - Detect exposed secrets in your code",
+  "main": "server.js",
+  "bin": {
+    "secretvault": "./cli.js"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "cli": "node cli.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "security",
+    "secrets",
+    "github",
+    "scanner",
+    "detection",
+    "hacker",
+    "pentesting"
+  ],
+  "author": "SecretVault Contributors",
+  "license": "MIT",
+  "dependencies": {
+    "axios": "^1.6.0",
+    "chalk": "^4.1.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.0.3",
+    "express": "^4.18.2",
+    "inquirer": "^8.2.5",
+    "ora": "^5.4.1"
+  }
+}

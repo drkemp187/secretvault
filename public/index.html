@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SecretVault - GitHub Secret Scanner</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #0d1117 0%, #161b22 100%);
+      color: #c9d1d9;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+      padding: 40px 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-radius: 10px;
+      box-shadow: 0 8px 32px rgba(102, 126, 234, 0.3);
+    }
+
+    h1 {
+      font-size: 2.5em;
+      margin-bottom: 10px;
+      color: white;
+    }
+
+    .subtitle {
+      font-size: 1.1em;
+      opacity: 0.9;
+      color: white;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 30px;
+      border-bottom: 2px solid #30363d;
+    }
+
+    .tab-button {
+      padding: 12px 24px;
+      background: none;
+      border: none;
+      color: #8b949e;
+      cursor: pointer;
+      font-size: 1em;
+      transition: all 0.3s;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+    }
+
+    .tab-button.active {
+      color: #58a6ff;
+      border-bottom-color: #58a6ff;
+    }
+
+    .tab-button:hover {
+      color: #c9d1d9;
+    }
+
+    .tab-content {
+      display: none;
+      animation: fadeIn 0.3s;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .scan-section {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 30px;
+      margin-bottom: 30px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      color: #c9d1d9;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      padding: 12px;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      color: #c9d1d9;
+      font-family: 'Courier New', monospace;
+      font-size: 0.95em;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    textarea {
+      min-height: 200px;
+      resize: vertical;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    button {
+      padding: 12px 24px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 1em;
+      font-weight: 600;
+      transition: all 0.3s;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 16px rgba(102, 126, 234, 0.3);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    button.secondary {
+      background: #30363d;
+      color: #c9d1d9;
+    }
+
+    button.secondary:hover {
+      background: #3d444d;
+    }
+
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .spinner {
+      border: 3px solid #30363d;
+      border-top: 3px solid #667eea;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 10px;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .results {
+      display: none;
+      margin-top: 30px;
+    }
+
+    .results.show {
+      display: block;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 15px;
+      margin-bottom: 30px;
+    }
+
+    .stat-card {
+      background: #0d1117;
+      padding: 20px;
+      border-radius: 8px;
+      border-left: 4px solid #667eea;
+      text-align: center;
+    }
+
+    .stat-card.critical { border-left-color: #f85149; }
+    .stat-card.high { border-left-color: #d29922; }
+    .stat-card.medium { border-left-color: #1f6feb; }
+    .stat-card.low { border-left-color: #3fb950; }
+
+    .stat-number {
+      font-size: 2em;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+
+    .stat-label {
+      font-size: 0.9em;
+      opacity: 0.8;
+    }
+
+    .secrets-list {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .secret-item {
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 20px;
+      border-left: 4px solid #667eea;
+    }
+
+    .secret-item.critical { border-left-color: #f85149; }
+    .secret-item.high { border-left-color: #d29922; }
+    .secret-item.medium { border-left-color: #1f6feb; }
+    .secret-item.low { border-left-color: #3fb950; }
+
+    .secret-type {
+      font-weight: bold;
+      font-size: 1.1em;
+      margin-bottom: 10px;
+      color: #58a6ff;
+    }
+
+    .secret-details {
+      font-size: 0.9em;
+      opacity: 0.8;
+      margin: 5px 0;
+      font-family: 'Courier New', monospace;
+    }
+
+    .severity-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.85em;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+
+    .severity-badge.critical { background: #f85149; color: white; }
+    .severity-badge.high { background: #d29922; color: white; }
+    .severity-badge.medium { background: #1f6feb; color: white; }
+    .severity-badge.low { background: #3fb950; color: white; }
+
+    .error {
+      background: #f85149;
+      color: white;
+      padding: 15px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .error.show {
+      display: block;
+    }
+
+    .success {
+      background: #3fb950;
+      color: white;
+      padding: 15px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .success.show {
+      display: block;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid #30363d;
+      opacity: 0.7;
+      font-size: 0.9em;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🔐 SecretVault</h1>
+      <p class="subtitle">Detect exposed secrets in your code</p>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-button active" onclick="switchTab('code')">Scan Code</button>
+      <button class="tab-button" onclick="switchTab('github')">Scan GitHub</button>
+      <button class="tab-button" onclick="switchTab('about')">About</button>
+    </div>
+
+    <!-- Scan Code Tab -->
+    <div id="code" class="tab-content active">
+      <div class="scan-section">
+        <h2>Paste Code to Scan</h2>
+        <div class="error" id="codeError"></div>
+        <div class="success" id="codeSuccess"></div>
+        
+        <div class="form-group">
+          <label for="codeInput">Code Content:</label>
+          <textarea id="codeInput" placeholder="Paste your code here..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="codeFilename">Filename (optional):</label>
+          <input type="text" id="codeFilename" placeholder="config.js" value="code.txt">
+        </div>
+
+        <div class="button-group">
+          <button onclick="scanCode()">🔍 Scan Code</button>
+          <button class="secondary" onclick="clearCode()">Clear</button>
+        </div>
+
+        <div class="loading" id="codeLoading">
+          <div class="spinner"></div>
+          <p>Scanning for secrets...</p>
+        </div>
+
+        <div class="results" id="codeResults"></div>
+      </div>
+    </div>
+
+    <!-- Scan GitHub Tab -->
+    <div id="github" class="tab-content">
+      <div class="scan-section">
+        <h2>Scan GitHub Repository</h2>
+        <div class="error" id="githubError"></div>
+        <div class="success" id="githubSuccess"></div>
+
+        <div class="form-group">
+          <label for="githubOwner">Repository Owner:</label>
+          <input type="text" id="githubOwner" placeholder="e.g., torvalds">
+        </div>
+
+        <div class="form-group">
+          <label for="githubRepo">Repository Name:</label>
+          <input type="text" id="githubRepo" placeholder="e.g., linux">
+        </div>
+
+        <div class="form-group">
+          <label for="githubToken">GitHub Token (optional):</label>
+          <input type="password" id="githubToken" placeholder="For private repos or higher rate limits">
+        </div>
+
+        <div class="button-group">
+          <button onclick="scanGitHub()">🔍 Scan Repository</button>
+          <button class="secondary" onclick="clearGitHub()">Clear</button>
+        </div>
+
+        <div class="loading" id="githubLoading">
+          <div class="spinner"></div>
+          <p>Scanning repository...</p>
+        </div>
+
+        <div class="results" id="githubResults"></div>
+      </div>
+    </div>
+
+    <!-- About Tab -->
+    <div id="about" class="tab-content">
+      <div class="scan-section">
+        <h2>About SecretVault</h2>
+        <p style="margin-bottom: 15px;">
+          SecretVault is a powerful tool for detecting exposed secrets in your code. It uses pattern matching and entropy analysis to find:
+        </p>
+        <ul style="margin-left: 20px; margin-bottom: 20px;">
+          <li>API Keys (AWS, GitHub, Stripe, Twilio, etc.)</li>
+          <li>Database Credentials (MongoDB, PostgreSQL, MySQL)</li>
+          <li>Private Keys (RSA, OpenSSH, PGP)</li>
+          <li>JWT Tokens and OAuth tokens</li>
+          <li>High-entropy strings that look like secrets</li>
+        </ul>
+        <p>
+          <strong>⚠️ Responsible Disclosure:</strong> If you find secrets in public repositories, please report them responsibly to the repository owner.
+        </p>
+        <p style="margin-top: 15px; opacity: 0.7;">
+          Made with ❤️ for the security community
+        </p>
+      </div>
+    </div>
+
+    <footer>
+      <p>SecretVault v1.0.0 | Open Source Security Tool | <a href="https://github.com/Drkemp187/secretvault" style="color: #58a6ff;">GitHub</a></p>
+    </footer>
+  </div>
+
+  <script>
+    function switchTab(tabName) {
+      // Hide all tabs
+      document.querySelectorAll('.tab-content').forEach(tab => {
+        tab.classList.remove('active');
+      });
+      
+      // Deactivate all buttons
+      document.querySelectorAll('.tab-button').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      
+      // Show selected tab
+      document.getElementById(tabName).classList.add('active');
+      
+      // Activate button
+      event.target.classList.add('active');
+    }
+
+    async function scanCode() {
+      const code = document.getElementById('codeInput').value;
+      const filename = document.getElementById('codeFilename').value;
+      const errorDiv = document.getElementById('codeError');
+      const loadingDiv = document.getElementById('codeLoading');
+      const resultsDiv = document.getElementById('codeResults');
+
+      errorDiv.classList.remove('show');
+      resultsDiv.classList.remove('show');
+
+      if (!code.trim()) {
+        errorDiv.textContent = 'Please enter some code to scan';
+        errorDiv.classList.add('show');
+        return;
+      }
+
+      loadingDiv.style.display = 'block';
+
+      try {
+        const response = await fetch('/api/scan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code, filename }),
+        });
+
+        const data = await response.json();
+        loadingDiv.style.display = 'none';
+
+        if (data.success) {
+          displayResults(data, resultsDiv);
+        } else {
+          errorDiv.textContent = data.error || 'Scan failed';
+          errorDiv.classList.add('show');
+        }
+      } catch (error) {
+        loadingDiv.style.display = 'none';
+        errorDiv.textContent = `Error: ${error.message}`;
+        errorDiv.classList.add('show');
+      }
+    }
+
+    async function scanGitHub() {
+      const owner = document.getElementById('githubOwner').value;
+      const repo = document.getElementById('githubRepo').value;
+      const token = document.getElementById('githubToken').value;
+      const errorDiv = document.getElementById('githubError');
+      const loadingDiv = document.getElementById('githubLoading');
+      const resultsDiv = document.getElementById('githubResults');
+
+      errorDiv.classList.remove('show');
+      resultsDiv.classList.remove('show');
+
+      if (!owner || !repo) {
+        errorDiv.textContent = 'Please enter owner and repository name';
+        errorDiv.classList.add('show');
+        return;
+      }
+
+      loadingDiv.style.display = 'block';
+
+      try {
+        const response = await fetch('/api/scan-github', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ owner, repo, token }),
+        });
+
+        const data = await response.json();
+        loadingDiv.style.display = 'none';
+
+        if (data.success) {
+          displayResults(data, resultsDiv);
+        } else {
+          errorDiv.textContent = data.error || 'Scan failed';
+          errorDiv.classList.add('show');
+        }
+      } catch (error) {
+        loadingDiv.style.display = 'none';
+        errorDiv.textContent = `Error: ${error.message}`;
+        errorDiv.classList.add('show');
+      }
+    }
+
+    function displayResults(data, resultsDiv) {
+      const html = `
+        <div class="stats">
+          <div class="stat-card critical">
+            <div class="stat-number">${data.bySeverity.CRITICAL.length}</div>
+            <div class="stat-label">CRITICAL</div>
+          </div>
+          <div class="stat-card high">
+            <div class="stat-number">${data.bySeverity.HIGH.length}</div>
+            <div class="stat-label">HIGH</div>
+          </div>
+          <div class="stat-card medium">
+            <div class="stat-number">${data.bySeverity.MEDIUM.length}</div>
+            <div class="stat-label">MEDIUM</div>
+          </div>
+          <div class="stat-card low">
+            <div class="stat-number">${data.bySeverity.LOW.length}</div>
+            <div class="stat-label">LOW</div>
+          </div>
+        </div>
+        <div class="secrets-list">
+          ${data.secrets.map(secret => `
+            <div class="secret-item ${secret.severity.toLowerCase()}">
+              <div class="secret-type">${secret.type}</div>
+              <div class="secret-details">📁 File: ${secret.file}</div>
+              <div class="secret-details">📍 Line: ${secret.line}</div>
+              <div class="secret-details">🔍 Content: ${secret.content}</div>
+              <span class="severity-badge ${secret.severity.toLowerCase()}">${secret.severity}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      
+      resultsDiv.innerHTML = html;
+      resultsDiv.classList.add('show');
+    }
+
+    function clearCode() {
+      document.getElementById('codeInput').value = '';
+      document.getElementById('codeFilename').value = 'code.txt';
+      document.getElementById('codeResults').classList.remove('show');
+      document.getElementById('codeError').classList.remove('show');
+    }
+
+    function clearGitHub() {
+      document.getElementById('githubOwner').value = '';
+      document.getElementById('githubRepo').value = '';
+      document.getElementById('githubToken').value = '';
+      document.getElementById('githubResults').classList.remove('show');
+      document.getElementById('githubError').classList.remove('show');
+    }
+  </script>
+</body>
+</html>
